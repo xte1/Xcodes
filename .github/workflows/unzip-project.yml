@@ -1,13 +1,12 @@
-name: Extract and Flatten
+name: Unzip Project to Root
 on:
   workflow_dispatch:
 
 jobs:
-  extract:
+  unzip:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      workflows: write
     steps:
       - uses: actions/checkout@v4
 
@@ -16,7 +15,7 @@ jobs:
           shopt -s dotglob nullglob
           unzip -q -o *.zip -d temp_extract/
           cp -rf temp_extract/*/* . 2>/dev/null || cp -rf temp_extract/* .
-          rm -rf temp_extract *.zip .github/workflows/extract.yml
+          rm -rf temp_extract *.zip .github/workflows/unzip-project.yml
 
       - name: Commit and push
         env:
