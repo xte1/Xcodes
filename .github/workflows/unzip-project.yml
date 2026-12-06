@@ -1,63 +1,29 @@
-
-name: Extract ZIP into repository
-
+name: Extract and Flatten
 on:
   workflow_dispatch:
-    inputs:
-      zip_path:
-        description: "مسار ملف ZIP داخل المستودع"
-        required: true
-        default: "Henge-files-import-update.zip"
-
-permissions:
-  contents: write
 
 jobs:
   extract:
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: write
+      workflows: write
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/checkout@v4
 
-      - name: Extract ZIP
+      - name: Extract and move to root
+        run: |
+          shopt -s dotglob nullglob
+          unzip -q -o *.zip -d temp_extract/
+          cp -rf temp_extract/*/* . 2>/dev/null || cp -rf temp_extract/* .
+          rm -rf temp_extract *.zip .github/workflows/extract.yml
+
+      - name: Commit and push
         env:
-          ZIP_PATH: ${{ inputs.zip_path }}
+          GH_PAT: ${{ secrets.GH_PAT }}
         run: |
-          set -euo pipefail
-
-          if [ ! -f "$ZIP_PATH" ]; then
-            echo "::error::ZIP file not found: $ZIP_PATH"
-            exit 1
-          fi
-
-          mkdir -p /tmp/zip-extract
-
-          unzip -oq "$ZIP_PATH" -d /tmp/zip-extract
-
-          if [ -d /tmp/zip-extract/Henge-main ]; then
-            rsync -a --exclude='.git' \
-              /tmp/zip-extract/Henge-main/ ./
-          else
-            rsync -a --exclude='.git' \
-              /tmp/zip-extract/ ./
-          fi
-
-      - name: Commit extracted files
-        run: |
-          set -euo pipefail
-
           git config user.name "github-actions[bot]"
-          git config user.email \
-            "41898282+github-actions[bot]@users.noreply.github.com"
-
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
-
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-          else
-            git commit -m "Extract project ZIP"
-            git push
-          fi
+          git commit -m "Extract archive to main root" || true
+          git push https://x-access-token:${GH_PAT}@github.com/xte1/Xcodes.git HEAD:main
