@@ -89,14 +89,6 @@ jobs:
         working-directory: Henge
         run: zsh ios/scripts/fetch_deps.sh
 
-      - name: Build the restore stack (libirecovery, usbmuxd, idevicerestore)
-        working-directory: Henge
-        run: zsh tools/build_ios_restore.sh
-
-      - name: Build the engine
-        working-directory: Henge
-        run: make ios-lib
-
       # The 27.1 SDK on some runner images fails with "Foundation/NSURLHandle.h not found" inside
       # the SDK's own NSURL.h. List the Xcodes installed and build with 27.0 when it is there.
       - name: Choose Xcode
@@ -107,6 +99,20 @@ jobs:
           fi
           xcode-select -p
           xcodebuild -version
+
+      - name: Fix script permissions
+        working-directory: Henge
+        run: |
+          chmod +x tl/shim/tools/hk_symbols.sh 2>/dev/null || true
+          find . -name "*.sh" -exec chmod +x {} +
+
+      - name: Build the restore stack (libirecovery, usbmuxd, idevicerestore)
+        working-directory: Henge
+        run: zsh tools/build_ios_restore.sh
+
+      - name: Build the engine
+        working-directory: Henge
+        run: make ios-lib
 
       - name: Package Henge.ipa
         working-directory: Henge
